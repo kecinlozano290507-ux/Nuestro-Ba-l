@@ -1,0 +1,120 @@
+/* =========================================================
+   NUESTRO BAÚL - MOTOR ESTÉTICO NOCTURNE JOURNAL (styles.css)
+   ========================================================= */
+
+:root {
+  --bg-onyx: #0E0B10;
+  --surface-plum: rgba(27, 21, 32, 0.78);
+  --border-warm: rgba(226, 180, 109, 0.14);
+  --accent-crimson: #D9536F;
+  --accent-champagne: #E2B46D;
+  --glow-warm: rgba(217, 83, 111, 0.14);
+  --glow-gold: rgba(226, 180, 109, 0.12);
+}
+
+/* Fondo con iluminación ambiental cálida y textura editorial sutil */
+body {
+  background-color: var(--bg-onyx) !important;
+  background-image: 
+    radial-gradient(circle at 15% 0%, var(--glow-warm) 0%, transparent 50%),
+    radial-gradient(circle at 85% 100%, var(--glow-gold) 0%, transparent 55%),
+    radial-gradient(rgba(255, 240, 230, 0.03) 1px, transparent 0) !important;
+  background-size: 100% 100%, 100% 100%, 22px 22px !important;
+  background-attachment: fixed;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Tarjetas estilo vidrio ahumado con borde dorado sutil */
+.glass-card {
+  background: var(--surface-plum) !important;
+  backdrop-filter: blur(16px) !important;
+  -webkit-backdrop-filter: blur(16px) !important;
+  border: 1px solid var(--border-warm) !important;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), 
+              border-color 0.25s ease, 
+              box-shadow 0.25s ease;
+}
+
+/* Micro-interacción táctil al tocar tarjetas */
+.glass-card:active {
+  transform: scale(0.985);
+  border-color: rgba(226, 180, 109, 0.35) !important;
+}
+
+/* Carta interactiva del Mazo de Preguntas Profundas */
+.card-flip {
+  background: linear-gradient(145deg, #221A28 0%, #120E16 100%) !important;
+  border: 1px solid rgba(226, 180, 109, 0.35) !important;
+  box-shadow: 0 14px 35px rgba(0, 0, 0, 0.55), 
+              0 0 25px rgba(217, 83, 111, 0.12) !important;
+  position: relative;
+}
+
+/* Marco interior doble estilo naipe editorial */
+.card-flip::after {
+  content: "";
+  position: absolute;
+  inset: 6px;
+  border: 1px solid rgba(226, 180, 109, 0.15);
+  border-radius: 12px;
+  pointer-events: none;
+}
+
+/* Efecto de brillo dorado en el título principal */
+header h1 {
+  background: linear-gradient(to right, #F5EFEA 30%, #E2B46D 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* Botones principales con acabado satinado */
+button.bg-crimson {
+  background: linear-gradient(135deg, #E05A76 0%, #B83B56 100%) !important;
+  box-shadow: 0 4px 16px rgba(217, 83, 111, 0.35);
+  transition: transform 0.15s ease, filter 0.2s ease;
+}
+
+button.bg-champagne {
+  background: linear-gradient(135deg, #ECC37E 0%, #CFA052 100%) !important;
+  box-shadow: 0 4px 16px rgba(226, 180, 109, 0.28);
+  transition: transform 0.15s ease, filter 0.2s ease;
+}
+
+button:active {
+  transform: scale(0.95);
+}
+
+/* Animación suave de entrada para los modales */
+#detail-modal:not(.hidden) > div,
+#sync-modal:not(.hidden) > div,
+#date-modal:not(.hidden) > div,
+#journal-modal:not(.hidden) > div,
+#her-modal:not(.hidden) > div,
+#special-modal:not(.hidden) > div,
+#idea-modal:not(.hidden) > div {
+  animation: modalReveal 0.24s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes modalReveal {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* Inputs más limpios y elegantes al enfocar */
+input:focus, textarea:focus, select:focus {
+  box-shadow: 0 0 0 2px rgba(226, 180, 109, 0.2);
+}
+
+/* Ocultar barras de desplazamiento manteniendo el scroll fluido */
+::-webkit-scrollbar {
+  width: 0px;
+  height: 0px;
+  background: transparent;
+}
