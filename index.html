@@ -1,0 +1,864 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Nuestro Baúl — Portal Privado</title>
+  <link rel="manifest" href="manifest.json">
+  <meta name="theme-color" content="#110E13">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,500;0,600;0,700;1,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            onyx: '#110E13',
+            plum: '#1A151E',
+            plumLight: '#241D29',
+            crimson: '#D9536F',
+            champagne: '#E2B46D',
+            ivory: '#F5EFEA',
+            muted: '#A398A8'
+          },
+          fontFamily: {
+            serif: ['Lora', 'serif'],
+            sans: ['Plus Jakarta Sans', 'sans-serif']
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      background-color: #110E13;
+      color: #F5EFEA;
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      padding-bottom: 84px;
+    }
+    .font-editorial { font-family: 'Lora', serif; }
+    .glass-card {
+      background: rgba(26, 21, 30, 0.85);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 235, 220, 0.08);
+    }
+    .hide-scrollbar::-webkit-scrollbar { display: none; }
+    .hide-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .card-flip { transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1); }
+    .card-flip:active { transform: scale(0.97); }
+  </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-crimson selection:text-white">
+
+  <!-- HEADER EDITORIAL -->
+  <header class="sticky top-0 z-30 glass-card border-b border-white/10 px-4 py-3">
+    <div class="max-w-lg mx-auto flex items-center justify-between">
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="text-champagne text-sm">✦</span>
+          <h1 class="font-editorial text-lg font-bold tracking-wide text-ivory">Nuestro Baúl</h1>
+        </div>
+        <div id="relationship-counter" class="text-xs text-muted mt-0.5 flex items-center gap-1.5">
+          <span id="counter-text">Configura su fecha de inicio</span>
+          <button onclick="openDateModal()" class="text-champagne underline text-[11px] font-medium ml-1">Editar</button>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button onclick="openSyncModal()" title="Actualizar contenido con JSON" class="bg-plumLight hover:bg-white/10 text-champagne border border-champagne/30 px-2.5 py-1.5 rounded-xl text-xs font-medium flex items-center gap-1 transition">
+          <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+          <span>Actualizar</span>
+        </button>
+        <button onclick="switchTab('vault')" class="relative bg-plumLight p-2 rounded-xl border border-white/10 text-ivory">
+          <svg class="w-4 h-4 text-crimson" fill="currentColor" viewBox="0 0 20 20"><path d="M5 4a2 2 0 012-2h6a2 2 0 012 2v14l-5-2.5L5 18V4z"/></svg>
+          <span id="vault-badge" class="hidden absolute -top-1 -right-1 bg-crimson text-white text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center">0</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- CONTENIDO PRINCIPAL -->
+  <main class="max-w-lg mx-auto px-4 pt-4">
+
+    <!-- PESTAÑA 1: EXPLORAR (WIKI CITAS Y DETALLES) -->
+    <section id="tab-explore" class="space-y-4">
+      <div class="flex gap-2">
+        <div class="relative flex-1">
+          <input id="search-input" oninput="renderExplore()" type="text" placeholder="Buscar cita, flores, edición, barato..." class="w-full bg-plum border border-white/10 rounded-xl pl-9 pr-3 py-2.5 text-sm text-ivory placeholder-muted focus:outline-none focus:border-champagne/50">
+          <svg class="w-4 h-4 text-muted absolute left-3 top-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+        </div>
+        <button onclick="openAddIdeaModal()" class="bg-crimson hover:bg-crimson/90 text-white px-3.5 py-2 rounded-xl text-xs font-semibold shrink-0 shadow-lg shadow-crimson/20">+ Idea</button>
+      </div>
+
+      <!-- Filtros de categoría -->
+      <div class="flex gap-2 overflow-x-auto hide-scrollbar pb-1" id="explore-filters">
+        <button onclick="setExploreFilter('all')" data-filter="all" class="filter-chip active bg-champagne text-onyx px-3 py-1.5 rounded-full text-xs font-semibold shrink-0">Todo</button>
+        <button onclick="setExploreFilter('cita')" data-filter="cita" class="filter-chip bg-plum text-muted px-3 py-1.5 rounded-full text-xs font-medium shrink-0 border border-white/5">Citas</button>
+        <button onclick="setExploreFilter('fisico')" data-filter="fisico" class="filter-chip bg-plum text-muted px-3 py-1.5 rounded-full text-xs font-medium shrink-0 border border-white/5">Detalles a Mano</button>
+        <button onclick="setExploreFilter('digital')" data-filter="digital" class="filter-chip bg-plum text-muted px-3 py-1.5 rounded-full text-xs font-medium shrink-0 border border-white/5">Detalles Digitales</button>
+      </div>
+
+      <div id="explore-list" class="space-y-3"></div>
+    </section>
+
+    <!-- PESTAÑA 2: DINÁMICAS (PREGUNTAS Y JUEGOS) -->
+    <section id="tab-dynamics" class="hidden space-y-5">
+      <!-- Baraja de Preguntas Profundas -->
+      <div class="glass-card rounded-2xl p-4 border border-champagne/20">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="font-editorial text-base font-bold text-champagne">Mazo de Conexión Profunda</h2>
+          <select id="question-cat" onchange="drawQuestion()" class="bg-plumLight text-xs text-ivory border border-white/10 rounded-lg px-2 py-1 focus:outline-none">
+            <option value="all">Todas</option>
+            <option value="conexion">Vulnerabilidad</option>
+            <option value="futuro">Futuro y Visión</option>
+            <option value="recuerdos">Recuerdos</option>
+            <option value="divertidas">Dilemas / Picante</option>
+          </select>
+        </div>
+
+        <div onclick="drawQuestion()" class="card-flip cursor-pointer bg-gradient-to-br from-plumLight to-onyx border border-champagne/30 rounded-2xl p-6 min-h-[165px] flex flex-col justify-between relative overflow-hidden">
+          <span id="q-tag" class="text-[10px] uppercase tracking-widest text-crimson font-bold">Toca para sacar carta</span>
+          <p id="q-text" class="font-editorial text-lg text-ivory leading-snug my-3">¿Qué es algo que nunca te has atrevido a pedirme por miedo a incomodarme, pero que te haría muy feliz?</p>
+          <div class="flex items-center justify-between text-[11px] text-muted">
+            <span>Toca la carta para otra pregunta</span>
+            <span class="text-champagne">Siguiente →</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Arena de Juegos -->
+      <div>
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="font-editorial text-base font-bold text-ivory">Arena de Juegos</h2>
+          <div class="flex gap-1.5">
+            <button onclick="setGameFilter('all')" id="gf-all" class="text-[11px] px-2.5 py-1 rounded-lg bg-crimson text-white font-medium">Todos</button>
+            <button onclick="setGameFilter('voz')" id="gf-voz" class="text-[11px] px-2.5 py-1 rounded-lg bg-plum text-muted">Solo Voz</button>
+            <button onclick="setGameFilter('materiales')" id="gf-materiales" class="text-[11px] px-2.5 py-1 rounded-lg bg-plum text-muted">Con Materiales</button>
+          </div>
+        </div>
+        <div id="games-list" class="space-y-3"></div>
+      </div>
+    </section>
+
+    <!-- PESTAÑA 3: BITÁCORA DE CITAS -->
+    <section id="tab-journal" class="hidden space-y-4">
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="font-editorial text-lg font-bold text-ivory">Bitácora de Citas</h2>
+          <p class="text-xs text-muted">Historial privado de sus momentos juntos</p>
+        </div>
+        <button onclick="openJournalModal()" class="bg-champagne text-onyx px-3.5 py-2 rounded-xl text-xs font-bold">+ Registrar Cita</button>
+      </div>
+      <div id="journal-list" class="space-y-3"></div>
+    </section>
+
+    <!-- PESTAÑA 4: SOBRE ELLA Y FECHAS ESPECIALES -->
+    <section id="tab-her" class="hidden space-y-5">
+      <!-- Fechas Especiales -->
+      <div class="glass-card rounded-2xl p-4">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="font-editorial text-base font-bold text-champagne">Fechas Especiales</h2>
+          <button onclick="openSpecialDateModal()" class="text-xs bg-plumLight text-champagne border border-champagne/30 px-2.5 py-1 rounded-lg">+ Fecha</button>
+        </div>
+        <div id="special-dates-list" class="space-y-2"></div>
+      </div>
+
+      <!-- Perfil de Gustos -->
+      <div class="glass-card rounded-2xl p-4">
+        <div class="flex items-center justify-between mb-3">
+          <div>
+            <h2 class="font-editorial text-base font-bold text-ivory">Lo que le gusta a ella</h2>
+            <p class="text-[11px] text-muted">Anota cada antojo, talla o indirecta al instante</p>
+          </div>
+          <button onclick="openHerNoteModal()" class="text-xs bg-crimson text-white px-3 py-1.5 rounded-lg font-medium">+ Nota</button>
+        </div>
+        <div id="her-notes-list" class="space-y-2.5"></div>
+      </div>
+    </section>
+
+    <!-- PESTAÑA 5: MI BAÚL (FAVORITOS GUARDADOS) -->
+    <section id="tab-vault" class="hidden space-y-4">
+      <div>
+        <h2 class="font-editorial text-lg font-bold text-champagne">Ideas Guardadas en el Baúl</h2>
+        <p class="text-xs text-muted">Planes y detalles seleccionados para hacer pronto</p>
+      </div>
+      <div id="vault-list" class="space-y-3"></div>
+    </section>
+
+  </main>
+
+  <!-- BARRA DE NAVEGACIÓN INFERIOR -->
+  <nav class="fixed bottom-0 inset-x-0 z-30 glass-card border-t border-white/10 px-2 py-2">
+    <div class="max-w-lg mx-auto grid grid-cols-4 gap-1">
+      <button onclick="switchTab('explore')" id="nav-explore" class="nav-btn flex flex-col items-center py-1 text-champagne">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/></svg>
+        <span class="text-[10px] mt-1 font-medium">Explorar</span>
+      </button>
+      <button onclick="switchTab('dynamics')" id="nav-dynamics" class="nav-btn flex flex-col items-center py-1 text-muted">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.828 14.828a4 4 0 01-5.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        <span class="text-[10px] mt-1 font-medium">Dinámicas</span>
+      </button>
+      <button onclick="switchTab('journal')" id="nav-journal" class="nav-btn flex flex-col items-center py-1 text-muted">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+        <span class="text-[10px] mt-1 font-medium">Bitácora</span>
+      </button>
+      <button onclick="switchTab('her')" id="nav-her" class="nav-btn flex flex-col items-center py-1 text-muted">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/></svg>
+        <span class="text-[10px] mt-1 font-medium">Ella</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- MODAL DE DETALLE COMPLETO (PASO A PASO / TUTORIAL) -->
+  <div id="detail-modal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-3">
+    <div class="bg-plum border border-white/15 rounded-2xl max-w-lg w-full max-h-[85vh] overflow-y-auto p-5 space-y-4">
+      <div class="flex justify-between items-start gap-3">
+        <div>
+          <span id="m-badge" class="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded bg-crimson/20 text-crimson font-bold"></span>
+          <h3 id="m-title" class="font-editorial text-xl font-bold text-ivory mt-1.5"></h3>
+        </div>
+        <button onclick="closeModal('detail-modal')" class="text-muted hover:text-white p-1">✕</button>
+      </div>
+      <p id="m-desc" class="text-sm text-ivory/90 leading-relaxed"></p>
+      <div id="m-materials-box" class="hidden bg-onyx/70 rounded-xl p-3.5 border border-white/5">
+        <h4 class="text-xs font-bold text-champagne uppercase tracking-wider mb-1.5">Materiales / Qué llevar</h4>
+        <p id="m-materials" class="text-xs text-ivory/85 leading-relaxed"></p>
+      </div>
+      <div id="m-steps-box" class="space-y-2">
+        <h4 class="text-xs font-bold text-champagne uppercase tracking-wider">Guía Paso a Paso</h4>
+        <ol id="m-steps" class="list-decimal list-inside space-y-2 text-xs text-ivory/90 leading-relaxed"></ol>
+      </div>
+      <div class="pt-2 flex gap-2">
+        <a id="m-tutorial-link" href="#" target="_blank" class="flex-1 bg-plumLight hover:bg-white/10 border border-champagne/40 text-champagne text-center py-2.5 rounded-xl text-xs font-semibold">Ver Tutorial Visual ↗</a>
+        <button id="m-fav-btn" class="px-4 py-2.5 rounded-xl bg-crimson text-white text-xs font-semibold">Guardar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL DE ACTUALIZACIÓN PERIÓDICA (JSON MERGE ENGINE) -->
+  <div id="sync-modal" class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-plum border border-champagne/30 rounded-2xl max-w-lg w-full max-h-[90vh] overflow-y-auto p-5 space-y-4">
+      <div class="flex justify-between items-center">
+        <div>
+          <h3 class="font-editorial text-lg font-bold text-champagne">Actualizar Enciclopedia</h3>
+          <p class="text-xs text-muted">Fusiona ideas nuevas sin borrar tu historial ni notas</p>
+        </div>
+        <button onclick="closeModal('sync-modal')" class="text-muted hover:text-white">✕</button>
+      </div>
+
+      <div class="bg-onyx/80 p-3 rounded-xl border border-white/10 space-y-2">
+        <label class="block text-xs font-semibold text-ivory">Opción 1: Subir archivo .json generado por Gemini</label>
+        <input type="file" id="json-file-input" accept=".json" onchange="handleFileUpload(event)" class="block w-full text-xs text-muted file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-champagne file:text-onyx hover:file:bg-champagne/90">
+      </div>
+
+      <div class="space-y-1.5">
+        <label class="block text-xs font-semibold text-ivory">Opción 2: Pegar código JSON directamente</label>
+        <textarea id="json-paste-input" rows="5" placeholder='Pega aquí el bloque { "items": [...], "questions": [...], "games": [...] } que te dio Gemini...' class="w-full bg-onyx border border-white/10 rounded-xl p-3 text-xs font-mono text-ivory focus:outline-none focus:border-champagne"></textarea>
+        <button onclick="processJsonMerge()" class="w-full bg-crimson hover:bg-crimson/90 text-white py-2.5 rounded-xl text-xs font-bold shadow-lg">Fusionar Nuevas Ideas</button>
+      </div>
+
+      <div id="sync-feedback" class="hidden text-xs p-3 rounded-xl bg-emerald-950/70 border border-emerald-500/40 text-emerald-200"></div>
+
+      <div class="border-t border-white/10 pt-3 flex items-center justify-between">
+        <span class="text-[11px] text-muted">Respaldo completo de tu baúl:</span>
+        <button onclick="exportFullBackup()" class="text-xs text-champagne underline font-medium">Descargar Backup (.json)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODALES SECUNDARIOS (FECHA, BITÁCORA, ELLA, NUEVA IDEA) -->
+  <div id="date-modal" class="hidden fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
+    <div class="bg-plum border border-white/15 rounded-2xl max-w-sm w-full p-5 space-y-4">
+      <h3 class="font-editorial text-lg font-bold text-ivory">Fecha de inicio juntos</h3>
+      <input type="date" id="start-date-input" class="w-full bg-onyx border border-white/15 rounded-xl p-2.5 text-sm text-ivory">
+      <div class="flex gap-2 justify-end">
+        <button onclick="closeModal('date-modal')" class="px-3 py-2 text-xs text-muted">Cancelar</button>
+        <button onclick="saveStartDate()" class="bg-champagne text-onyx px-4 py-2 rounded-xl text-xs font-bold">Guardar</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="journal-modal" class="hidden fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
+    <div class="bg-plum border border-white/15 rounded-2xl max-w-sm w-full p-5 space-y-3">
+      <h3 class="font-editorial text-lg font-bold text-ivory">Registrar Cita</h3>
+      <input type="date" id="j-date" class="w-full bg-onyx border border-white/10 rounded-xl p-2.5 text-xs text-ivory">
+      <input type="text" id="j-place" placeholder="Lugar o plan (ej. Café en Usaquén)" class="w-full bg-onyx border border-white/10 rounded-xl p-2.5 text-xs text-ivory">
+      <textarea id="j-notes" rows="3" placeholder="¿Qué hicieron? ¿Qué fue lo mejor de la cita?" class="w-full bg-onyx border border-white/10 rounded-xl p-2.5 text-xs text-ivory"></textarea>
+      <select id="j-rating" class="w-full bg-onyx border border-white/10 rounded-xl p-2.5 text-xs text-ivory">
+        <option value="★★★★★ Inolvidable">★★★★★ Inolvidable</option>
+        <option value="★★★★☆ Muy buena">★★★★☆ Muy buena</option>
+        <option value="★★★☆☆ Agradable">★★★☆☆ Agradable</option>
+      </select>
+      <div class="flex gap-2 justify-end pt-1">
+        <button onclick="closeModal('journal-modal')" class="px-3 py-2 text-xs text-muted">Cancelar</button>
+        <button onclick="saveJournalEntry()" class="bg-champagne text-onyx px-4 py-2 rounded-xl text-xs font-bold">Guardar Recuerdo</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="her-modal" class="hidden fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
+    <div class="bg-plum border border-white/15 rounded-2xl max-w-sm w-full p-5 space-y-3">
+      <h3 class="font-editorial text-lg font-bold text-ivory">Anotar gusto o detalle</h3>
+      <select id="h-cat" class="w-full bg-onyx border border-white/10 rounded-xl p-2.5 text-xs text-ivory">
+        <option value="Antojo / Comida">Antojo / Comida</option>
+        <option value="Quiere / Indirecta">Quiere / Indirecta</option>
+        <option value="Tallas / Colores">Tallas / Colores</option>
+        <option value="Música / Flores">Música / Flores</option>
+      </select>
+      <input type="text" id="h-text" placeholder="Ej. Le encantan los girasoles y el helado de pistacho" class="w-full bg-onyx border border-white/10 rounded-xl p-2.5 text-xs text-ivory">
+      <div class="flex gap-2 justify-end">
+        <button onclick="closeModal('her-modal')" class="px-3 py-2 text-xs text-muted">Cancelar</button>
+        <button onclick="saveHerNote()" class="bg-crimson text-white px-4 py-2 rounded-xl text-xs font-bold">Guardar</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="special-modal" class="hidden fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
+    <div class="bg-plum border border-white/15 rounded-2xl max-w-sm w-full p-5 space-y-3">
+      <h3 class="font-editorial text-lg font-bold text-ivory">Nueva Fecha Especial</h3>
+      <input type="text" id="sd-title" placeholder="Ej. Cumpleaños de ella / Aniversario" class="w-full bg-onyx border border-white/10 rounded-xl p-2.5 text-xs text-ivory">
+      <input type="date" id="sd-date" class="w-full bg-onyx border border-white/10 rounded-xl p-2.5 text-xs text-ivory">
+      <div class="flex gap-2 justify-end">
+        <button onclick="closeModal('special-modal')" class="px-3 py-2 text-xs text-muted">Cancelar</button>
+        <button onclick="saveSpecialDate()" class="bg-champagne text-onyx px-4 py-2 rounded-xl text-xs font-bold">Guardar</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="idea-modal" class="hidden fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
+    <div class="bg-plum border border-white/15 rounded-2xl max-w-sm w-full p-5 space-y-3">
+      <h3 class="font-editorial text-lg font-bold text-ivory">Agregar Idea Propia</h3>
+      <select id="ni-type" class="w-full bg-onyx border border-white/10 rounded-xl p-2.5 text-xs text-ivory">
+        <option value="cita">Cita</option>
+        <option value="fisico">Detalle a Mano</option>
+        <option value="digital">Detalle Digital</option>
+      </select>
+      <input type="text" id="ni-title" placeholder="Título de la idea" class="w-full bg-onyx border border-white/10 rounded-xl p-2.5 text-xs text-ivory">
+      <input type="text" id="ni-tag" placeholder="Etiqueta (ej. Económica / En casa)" class="w-full bg-onyx border border-white/10 rounded-xl p-2.5 text-xs text-ivory">
+      <textarea id="ni-desc" rows="2" placeholder="Descripción breve" class="w-full bg-onyx border border-white/10 rounded-xl p-2.5 text-xs text-ivory"></textarea>
+      <textarea id="ni-steps" rows="3" placeholder="Pasos separados por punto y aparte" class="w-full bg-onyx border border-white/10 rounded-xl p-2.5 text-xs text-ivory"></textarea>
+      <div class="flex gap-2 justify-end">
+        <button onclick="closeModal('idea-modal')" class="px-3 py-2 text-xs text-muted">Cancelar</button>
+        <button onclick="saveNewIdea()" class="bg-crimson text-white px-4 py-2 rounded-xl text-xs font-bold">Agregar</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // BASE DE CONOCIMIENTO INICIAL
+    const DEFAULT_DATA = {
+      startDate: "2026-05-15",
+      favorites: [],
+      journal: [
+        { id: 1, date: "2026-11-15", place: "Aniversario 6 Meses", notes: "Entrega de scrapbook digital personalizado y tarde juntos.", rating: "★★★★★ Inolvidable" }
+      ],
+      specialDates: [
+        { id: 1, title: "Primer Año Juntos", date: "2027-05-15" }
+      ],
+      herNotes: [
+        { id: 1, cat: "Música / Flores", text: "Amarillo es su color favorito (💛)." }
+      ],
+      items: [
+        {
+          id: "c1", type: "cita", tag: "Bajo Presupuesto • Atardecer",
+          title: "Picnic de Mirador con Playlist Compartida",
+          desc: "Un plan íntimo lejos del ruido de la ciudad donde ambos llevan un snack sorpresa para el otro.",
+          materials: "Manta térmica, 2 termos con bebida caliente, snacks favoritos de ambos, parlante pequeño.",
+          steps: [
+            "Elige un mirador seguro o parque alto con vista despejada hacia las 4:30 p.m.",
+            "Cada uno debe llevar un dulce o comida que represente un recuerdo juntos sin decir qué es hasta llegar.",
+            "Pongan una playlist colaborativa que hayan armado durante la semana y vean caer la noche."
+          ],
+          query: "ideas picnic romantico estetico pareja"
+        },
+        {
+          id: "c2", type: "cita", tag: "En Casa • Creativa",
+          title: "Noche de Pintura y Cambio de Lienzo",
+          desc: "Reto divertido donde pintan un cuadro y cada 10 minutos intercambian lienzos para continuar la obra del otro.",
+          materials: "2 lienzos pequeños o cartón paja grueso, vinilos/acrílicos básicos, pinceles, vasos con agua.",
+          steps: [
+            "Preparen la mesa con música suave y algo rico de tomar.",
+            "Pongan un temporizador de 10 minutos: cada uno empieza a pintar lo que quiera sin mostrar.",
+            "Al sonar la alarma, intercambian cuadros y continúan lo que el otro empezó (3 rondas en total).",
+            "Al final firman ambos cuadros y se los regalan mutuamente."
+          ],
+          query: "paint swap date night trend parejas"
+        },
+        {
+          id: "f1", type: "fisico", tag: "Detalle a Mano • Viral",
+          title: "Ramo de Flores Eternas de Cinta Satinada",
+          desc: "Rosas hechas pétalo por pétalo con cinta de raso que nunca se marchitan, envueltas en papel coreano.",
+          materials: "Cinta satinada de 4 cm de ancho (color favorito de ella), palitos de brocheta, silicona caliente, papel coreano o kraft, cinta decorativa.",
+          steps: [
+            "Corta entre 12 y 15 tiras de cinta satinada de 8 cm de largo por cada rosa.",
+            "Dobla las dos esquinas superiores de cada tira hacia el centro formando un triángulo y sella los bordes con calor suave (encendedor) para que no se deshilache.",
+            "Pega los pétalos uno sobre otro en fila ligeramente superpuestos (formando una tira larga de pétalos).",
+            "Enrolla la tira de pétalos alrededor de la punta del palito de brocheta aplicando silicona en la base.",
+            "Envuelve el ramo con pliegos de papel coreano en capas diagonales y ata un moño en el tallo."
+          ],
+          query: "como hacer rosas eternas de cinta satinada paso a paso"
+        },
+        {
+          id: "f2", type: "fisico", tag: "Carta Mecánica • Papel",
+          title: "Carta Cascada Deslizable con Fotos",
+          desc: "Al halar una pestaña inferior, las tarjetas van girando una tras otra revelando fotos y mensajes ocultos.",
+          materials: "Cartulina negra o kraft, 5 fotos cuadradas pequeñas (6x6 cm), regla, pegante en barra, marcador metálico dorado o blanco.",
+          steps: [
+            "Corta una tira base de 6.5 cm de ancho por 28 cm de largo y dóblala a la mitad.",
+            "En una de las caras, marca 4 líneas horizontales separadas por 1.5 cm cada una desde arriba hacia abajo y dóblalas bien.",
+            "Corta 4 cuadrados de cartulina de 6.5x6.5 cm y pega cada foto con un mensaje corto detrás.",
+            "Pega únicamente el borde superior de cada cuadrado en cada uno de los 4 dobleces marcados.",
+            "Agrega una cinta guía alrededor para que al halar la pestaña inferior las fotos caigan en efecto cascada."
+          ],
+          query: "como hacer carta cascada deslizable facil tutorial"
+        },
+        {
+          id: "d1", type: "digital", tag: "Edición de Video • CapCut",
+          title: "Video 'Recap' Cinematográfico con Audio en Off",
+          desc: "Un video corto de 45 segundos recopilando clips cotidianos (caminando, riendo, comiendo) narrado con una carta tuya.",
+          materials: "CapCut o Premiere, 10 a 15 videos cortos verticales de sus salidas, micrófono del celular.",
+          steps: [
+            "Escribe un párrafo corto (6-8 líneas) agradeciendo un detalle específico de ella este mes.",
+            "Graba tu voz leyendo el texto en un lugar silencioso con tono calmado y cercano.",
+            "Coloca los clips de video en orden cronológico ajustando cada corte cada 2.5 segundos.",
+            "Aplica un filtro cálido (baja un poco el contraste y sube la calidez +10) y pon una canción instrumental suave al 12% de volumen bajo tu voz."
+          ],
+          query: "capcut aesthetic relationship recap tutorial voiceover"
+        },
+        {
+          id: "d2", type: "digital", tag: "Música • Detalle Sutil",
+          title: "Playlist con Mensaje Acróstico en los Títulos",
+          desc: "Una lista de reproducción en Spotify donde las primeras palabras de cada canción forman una frase secreta para ella.",
+          materials: "Cuenta de Spotify y 10 minutos de búsqueda de canciones.",
+          steps: [
+            "Escribe la frase que quieres decirle (ej. 'Eres mi lugar favorito en todo este mundo').",
+            "Busca canciones que empiecen exactamente con cada palabra en orden.",
+            "Ponle una foto de ambos como portada de la playlist y envíasela diciéndole: 'Lee solo la primera palabra de cada canción hacia abajo'."
+          ],
+          query: "spotify playlist secret message trend"
+        }
+      ],
+      questions: [
+        { cat: "conexion", text: "¿En qué momento reciente sentiste que te entendí o te apoyé exactamente como lo necesitabas?" },
+        { cat: "conexion", text: "¿Qué miedo o inseguridad te cuesta más trabajo expresar cuando estamos pasando por un día difícil?" },
+        { cat: "futuro", text: "Si pudieras diseñar un domingo perfecto para nosotros dentro de 5 años, ¿dónde estaríamos y qué estaríamos haciendo?" },
+        { cat: "recuerdos", text: "¿Cuál fue el instante exacto en el que pensaste 'me gusta mucho esta persona'?" },
+        { cat: "divertidas", text: "Si tuviéramos que sobrevivir juntos en una película de apocalipsis zombi, ¿cuál sería tu rol y cuál sería el mío?" }
+      ],
+      games: [
+        {
+          mode: "voz",
+          title: "El Juicio Amoroso (Ideal para llamada)",
+          desc: "Uno acusa al otro de un 'crimen tierno' inventado (ej. 'robarme el sueño por pensar en ti') y el otro debe defenderse como abogado serio durante 2 minutos."
+        },
+        {
+          mode: "voz",
+          title: "Historia Encadenada de 3 Palabras",
+          desc: "Construyen una historia romántica o absurda donde cada uno solo puede decir exactamente 3 palabras por turno sin pausar más de 3 segundos."
+        },
+        {
+          mode: "materiales",
+          title: "Cata a Ciegas de Antojos",
+          desc: "Con los ojos vendados, uno le da a probar 6 cosas distintas (frutas, dulces, salsas) y debe adivinar la marca o sabor exacto para ganar puntos."
+        },
+        {
+          mode: "materiales",
+          title: "Jenga de Verdades y Retos",
+          desc: "Escribe en cada bloque de madera una pregunta profunda, un recuerdo o un reto rápido. Quien saca el bloque debe cumplir lo que dice antes de ponerlo arriba."
+        }
+      ]
+    };
+
+    let state = JSON.parse(localStorage.getItem('nuestro_baul_v1')) || DEFAULT_DATA;
+    let currentExploreFilter = 'all';
+    let currentGameFilter = 'all';
+
+    function saveState() {
+      localStorage.setItem('nuestro_baul_v1', JSON.stringify(state));
+      updateBadge();
+    }
+
+    // CONTADOR DE TIEMPO JUNTOS
+    function updateCounter() {
+      const el = document.getElementById('counter-text');
+      if (!state.startDate) { el.textContent = "Configura fecha de inicio"; return; }
+      const start = new Date(state.startDate + "T00:00:00");
+      const now = new Date();
+      const diffDays = Math.floor((now - start) / (1000 * 60 * 60 * 24));
+      if (diffDays < 0) { el.textContent = "Fecha futura seleccionada"; return; }
+      const months = Math.floor(diffDays / 30.4375);
+      const remDays = Math.floor(diffDays % 30.4375);
+      el.textContent = `${diffDays} días juntos (${months}m, ${remDays}d)`;
+    }
+
+    function openDateModal() {
+      document.getElementById('start-date-input').value = state.startDate || '';
+      document.getElementById('date-modal').classList.remove('hidden');
+    }
+
+    function saveStartDate() {
+      const val = document.getElementById('start-date-input').value;
+      if (val) { state.startDate = val; saveState(); updateCounter(); }
+      closeModal('date-modal');
+    }
+
+    // NAVEGACIÓN
+    function switchTab(tab) {
+      ['explore', 'dynamics', 'journal', 'her', 'vault'].forEach(t => {
+        document.getElementById('tab-' + t).classList.add('hidden');
+        const nav = document.getElementById('nav-' + t);
+        if (nav) { nav.classList.remove('text-champagne'); nav.classList.add('text-muted'); }
+      });
+      document.getElementById('tab-' + tab).classList.remove('hidden');
+      const activeNav = document.getElementById('nav-' + tab);
+      if (activeNav) { activeNav.classList.remove('text-muted'); activeNav.classList.add('text-champagne'); }
+      if (tab === 'vault') renderVault();
+    }
+
+    // EXPLORAR (WIKI)
+    function setExploreFilter(f) {
+      currentExploreFilter = f;
+      document.querySelectorAll('.filter-chip').forEach(btn => {
+        if (btn.dataset.filter === f) {
+          btn.className = "filter-chip active bg-champagne text-onyx px-3 py-1.5 rounded-full text-xs font-semibold shrink-0";
+        } else {
+          btn.className = "filter-chip bg-plum text-muted px-3 py-1.5 rounded-full text-xs font-medium shrink-0 border border-white/5";
+        }
+      });
+      renderExplore();
+    }
+
+    function renderExplore() {
+      const q = document.getElementById('search-input').value.toLowerCase();
+      const container = document.getElementById('explore-list');
+      const filtered = state.items.filter(item => {
+        const matchesCat = currentExploreFilter === 'all' || item.type === currentExploreFilter;
+        const matchesQuery = item.title.toLowerCase().includes(q) || item.desc.toLowerCase().includes(q) || item.tag.toLowerCase().includes(q);
+        return matchesCat && matchesQuery;
+      });
+
+      container.innerHTML = filtered.map(item => {
+        const isFav = state.favorites.includes(item.id);
+        return `
+          <div onclick="openDetail('${item.id}')" class="glass-card rounded-2xl p-4 cursor-pointer hover:border-champagne/30 transition space-y-2">
+            <div class="flex justify-between items-start gap-2">
+              <span class="text-[10px] uppercase tracking-wider font-bold text-champagne">${item.tag}</span>
+              <button onclick="event.stopPropagation(); toggleFav('${item.id}')" class="text-sm ${isFav ? 'text-crimson' : 'text-muted'}">${isFav ? '♥' : '♡'}</button>
+            </div>
+            <h3 class="font-editorial text-base font-bold text-ivory">${item.title}</h3>
+            <p class="text-xs text-muted line-clamp-2 leading-relaxed">${item.desc}</p>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function openDetail(id) {
+      const item = state.items.find(i => i.id === id);
+      if (!item) return;
+      document.getElementById('m-badge').textContent = item.tag;
+      document.getElementById('m-title').textContent = item.title;
+      document.getElementById('m-desc').textContent = item.desc;
+
+      const matBox = document.getElementById('m-materials-box');
+      if (item.materials) {
+        matBox.classList.remove('hidden');
+        document.getElementById('m-materials').textContent = item.materials;
+      } else {
+        matBox.classList.add('hidden');
+      }
+
+      document.getElementById('m-steps').innerHTML = (item.steps || []).map(s => `<li>${s}</li>`).join('');
+      const searchQ = encodeURIComponent(item.query || item.title);
+      document.getElementById('m-tutorial-link').href = `https://www.youtube.com/results?search_query=${searchQ}`;
+
+      const favBtn = document.getElementById('m-fav-btn');
+      const isFav = state.favorites.includes(item.id);
+      favBtn.textContent = isFav ? 'En tu Baúl ✓' : 'Guardar en Baúl';
+      favBtn.onclick = () => { toggleFav(item.id); openDetail(item.id); };
+
+      document.getElementById('detail-modal').classList.remove('hidden');
+    }
+
+    function toggleFav(id) {
+      if (state.favorites.includes(id)) {
+        state.favorites = state.favorites.filter(f => f !== id);
+      } else {
+        state.favorites.push(id);
+      }
+      saveState();
+      renderExplore();
+      renderVault();
+    }
+
+    function updateBadge() {
+      const badge = document.getElementById('vault-badge');
+      if (state.favorites.length > 0) {
+        badge.textContent = state.favorites.length;
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+    }
+
+    function renderVault() {
+      const container = document.getElementById('vault-list');
+      const favItems = state.items.filter(i => state.favorites.includes(i.id));
+      if (favItems.length === 0) {
+        container.innerHTML = `<p class="text-xs text-muted text-center py-8">Aún no has guardado ideas en tu baúl. Toca el corazón ♡ en cualquier cita o detalle.</p>`;
+        return;
+      }
+      container.innerHTML = favItems.map(item => `
+        <div onclick="openDetail('${item.id}')" class="glass-card rounded-2xl p-4 cursor-pointer flex justify-between items-center">
+          <div>
+            <span class="text-[10px] text-champagne font-bold uppercase">${item.tag}</span>
+            <h3 class="font-editorial text-sm font-bold text-ivory mt-0.5">${item.title}</h3>
+          </div>
+          <button onclick="event.stopPropagation(); toggleFav('${item.id}')" class="text-crimson text-xs px-2 py-1">Quitar</button>
+        </div>
+      `).join('');
+    }
+
+    // DINÁMICAS (PREGUNTAS Y JUEGOS)
+    const catLabels = { conexion: 'Vulnerabilidad & Conexión', futuro: 'Futuro & Visión', recuerdos: 'Recuerdos & Complicidad', divertidas: 'Dilemas & Humor' };
+    function drawQuestion() {
+      const cat = document.getElementById('question-cat').value;
+      const pool = cat === 'all' ? state.questions : state.questions.filter(q => q.cat === cat);
+      if (!pool.length) return;
+      const pick = pool[Math.floor(Math.random() * pool.length)];
+      document.getElementById('q-tag').textContent = catLabels[pick.cat] || 'Pregunta Profunda';
+      document.getElementById('q-text').textContent = pick.text;
+    }
+
+    function setGameFilter(f) {
+      currentGameFilter = f;
+      ['all', 'voz', 'materiales'].forEach(k => {
+        const el = document.getElementById('gf-' + k);
+        el.className = k === f ? "text-[11px] px-2.5 py-1 rounded-lg bg-crimson text-white font-medium" : "text-[11px] px-2.5 py-1 rounded-lg bg-plum text-muted";
+      });
+      renderGames();
+    }
+
+    function renderGames() {
+      const filtered = state.games.filter(g => currentGameFilter === 'all' || g.mode === currentGameFilter);
+      document.getElementById('games-list').innerHTML = filtered.map(g => `
+        <div class="glass-card rounded-2xl p-4 space-y-1.5">
+          <span class="text-[10px] uppercase tracking-wider font-bold ${g.mode === 'voz' ? 'text-champagne' : 'text-crimson'}">${g.mode === 'voz' ? '🎙 Solo Voz / Llamada' : '🎲 Con Materiales'}</span>
+          <h3 class="font-editorial text-sm font-bold text-ivory">${g.title}</h3>
+          <p class="text-xs text-muted leading-relaxed">${g.desc}</p>
+        </div>
+      `).join('');
+    }
+
+    // BITÁCORA
+    function openJournalModal() {
+      document.getElementById('j-date').valueAsDate = new Date();
+      document.getElementById('journal-modal').classList.remove('hidden');
+    }
+    function saveJournalEntry() {
+      const date = document.getElementById('j-date').value;
+      const place = document.getElementById('j-place').value.trim();
+      const notes = document.getElementById('j-notes').value.trim();
+      const rating = document.getElementById('j-rating').value;
+      if (!place) return;
+      state.journal.unshift({ id: Date.now(), date, place, notes, rating });
+      saveState();
+      renderJournal();
+      closeModal('journal-modal');
+    }
+    function renderJournal() {
+      document.getElementById('journal-list').innerHTML = state.journal.map(j => `
+        <div class="glass-card rounded-2xl p-4 space-y-1.5">
+          <div class="flex justify-between text-[11px]">
+            <span class="text-champagne font-semibold">${j.date}</span>
+            <span class="text-ivory/80">${j.rating}</span>
+          </div>
+          <h3 class="font-editorial text-base font-bold text-ivory">${j.place}</h3>
+          <p class="text-xs text-muted leading-relaxed">${j.notes}</p>
+        </div>
+      `).join('');
+    }
+
+    // ELLA Y FECHAS ESPECIALES
+    function openSpecialDateModal() { document.getElementById('special-modal').classList.remove('hidden'); }
+    function saveSpecialDate() {
+      const title = document.getElementById('sd-title').value.trim();
+      const date = document.getElementById('sd-date').value;
+      if (!title || !date) return;
+      state.specialDates.push({ id: Date.now(), title, date });
+      saveState(); renderHerSection(); closeModal('special-modal');
+    }
+
+    function openHerNoteModal() { document.getElementById('her-modal').classList.remove('hidden'); }
+    function saveHerNote() {
+      const cat = document.getElementById('h-cat').value;
+      const text = document.getElementById('h-text').value.trim();
+      if (!text) return;
+      state.herNotes.unshift({ id: Date.now(), cat, text });
+      saveState(); renderHerSection(); closeModal('her-modal');
+    }
+
+    function renderHerSection() {
+      const now = new Date();
+      document.getElementById('special-dates-list').innerHTML = state.specialDates.map(sd => {
+        const target = new Date(sd.date + "T00:00:00");
+        const diff = Math.ceil((target - now) / (1000 * 60 * 60 * 24));
+        const label = diff > 0 ? `Faltan ${diff} días` : (diff === 0 ? '¡Es hoy!' : `Hace ${Math.abs(diff)} días`);
+        return `
+          <div class="flex justify-between items-center bg-onyx/60 px-3 py-2 rounded-xl border border-white/5">
+            <div>
+              <p class="text-xs font-semibold text-ivory">${sd.title}</p>
+              <p class="text-[10px] text-muted">${sd.date}</p>
+            </div>
+            <span class="text-xs font-bold text-champagne">${label}</span>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('her-notes-list').innerHTML = state.herNotes.map(n => `
+        <div class="bg-onyx/60 p-3 rounded-xl border border-white/5">
+          <span class="text-[10px] font-bold uppercase text-crimson">${n.cat}</span>
+          <p class="text-xs text-ivory mt-0.5">${n.text}</p>
+        </div>
+      `).join('');
+    }
+
+    // NUEVA IDEA MANUAL
+    function openAddIdeaModal() { document.getElementById('idea-modal').classList.remove('hidden'); }
+    function saveNewIdea() {
+      const type = document.getElementById('ni-type').value;
+      const title = document.getElementById('ni-title').value.trim();
+      const tag = document.getElementById('ni-tag').value.trim() || 'Idea Personal';
+      const desc = document.getElementById('ni-desc').value.trim();
+      const stepsRaw = document.getElementById('ni-steps').value.trim();
+      if (!title) return;
+      state.items.unshift({
+        id: 'custom_' + Date.now(),
+        type, title, tag, desc,
+        steps: stepsRaw ? stepsRaw.split('\n').filter(Boolean) : ['Disfrutar el momento juntos.'],
+        query: title
+      });
+      saveState(); renderExplore(); closeModal('idea-modal');
+    }
+
+    // =========================================================
+    // MOTOR DE FUSIÓN PERIÓDICA (JSON MERGE ENGINE)
+    // =========================================================
+    function openSyncModal() {
+      document.getElementById('sync-feedback').classList.add('hidden');
+      document.getElementById('json-paste-input').value = '';
+      document.getElementById('sync-modal').classList.remove('hidden');
+    }
+
+    function handleFileUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        document.getElementById('json-paste-input').value = e.target.result;
+        processJsonMerge();
+      };
+      reader.readAsText(file);
+    }
+
+    function processJsonMerge() {
+      const raw = document.getElementById('json-paste-input').value.trim();
+      const fb = document.getElementById('sync-feedback');
+      if (!raw) return;
+
+      try {
+        const cleanJson = raw.replace(/^```json\s*/i, '').replace(/```\s*$/i, '');
+        const incoming = JSON.parse(cleanJson);
+        let addedItems = 0, addedQuestions = 0, addedGames = 0;
+
+        // 1. Fusionar Citas y Detalles evitando duplicados por título
+        if (Array.isArray(incoming.items)) {
+          const existingTitles = new Set(state.items.map(i => i.title.toLowerCase().trim()));
+          incoming.items.forEach((item, idx) => {
+            if (item.title && !existingTitles.has(item.title.toLowerCase().trim())) {
+              state.items.unshift({
+                id: 'upd_' + Date.now() + '_' + idx,
+                type: ['cita', 'fisico', 'digital'].includes(item.type) ? item.type : 'cita',
+                tag: item.tag || 'Nueva Tendencia',
+                title: item.title,
+                desc: item.desc || '',
+                materials: item.materials || '',
+                steps: Array.isArray(item.steps) ? item.steps : [],
+                query: item.query || item.title
+              });
+              existingTitles.add(item.title.toLowerCase().trim());
+              addedItems++;
+            }
+          });
+        }
+
+        // 2. Fusionar Preguntas Profundas
+        if (Array.isArray(incoming.questions)) {
+          const existingQ = new Set(state.questions.map(q => q.text.toLowerCase().trim()));
+          incoming.questions.forEach(q => {
+            if (q.text && !existingQ.has(q.text.toLowerCase().trim())) {
+              state.questions.push({
+                cat: ['conexion', 'futuro', 'recuerdos', 'divertidas'].includes(q.cat) ? q.cat : 'conexion',
+                text: q.text
+              });
+              existingQ.add(q.text.toLowerCase().trim());
+              addedQuestions++;
+            }
+          });
+        }
+
+        // 3. Fusionar Juegos
+        if (Array.isArray(incoming.games)) {
+          const existingG = new Set(state.games.map(g => g.title.toLowerCase().trim()));
+          incoming.games.forEach(g => {
+            if (g.title && !existingG.has(g.title.toLowerCase().trim())) {
+              state.games.push({
+                mode: g.mode === 'materiales' ? 'materiales' : 'voz',
+                title: g.title,
+                desc: g.desc || ''
+              });
+              existingG.add(g.title.toLowerCase().trim());
+              addedGames++;
+            }
+          });
+        }
+
+        saveState();
+        renderExplore();
+        renderGames();
+
+        fb.className = "text-xs p-3 rounded-xl bg-emerald-950/70 border border-emerald-500/40 text-emerald-200";
+        fb.innerHTML = `<strong>¡Actualización exitosa!</strong> Se agregaron sin borrar tus datos:<br>• ${addedItems} citas/detalles nuevos<br>• ${addedQuestions} preguntas profundas<br>• ${addedGames} juegos nuevos`;
+        fb.classList.remove('hidden');
+      } catch (err) {
+        fb.className = "text-xs p-3 rounded-xl bg-red-950/70 border border-red-500/40 text-red-200";
+        fb.textContent = "Error al leer el JSON. Asegúrate de copiar desde la llave '{' hasta la última llave '}'.";
+        fb.classList.remove('hidden');
+      }
+    }
+
+    function exportFullBackup() {
+      const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(state, null, 2));
+      const dlAnchor = document.createElement('a');
+      dlAnchor.setAttribute("href", dataStr);
+      dlAnchor.setAttribute("download", `nuestro-baul-backup-${new Date().toISOString().slice(0,10)}.json`);
+      document.body.appendChild(dlAnchor);
+      dlAnchor.click();
+      dlAnchor.remove();
+    }
+
+    function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+    // INICIALIZACIÓN
+    updateCounter();
+    updateBadge();
+    renderExplore();
+    renderGames();
+    renderJournal();
+    renderHerSection();
+  </script>
+</body>
+</html>
